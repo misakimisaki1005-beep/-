@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ランダム点灯</title>
+
+<style>
+body{
+    margin:0;
+    padding:20px;
+    font-family:sans-serif;
+    background:#f5f5f5;
+    text-align:center;
+}
+
+h1{
+    margin-bottom:10px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    max-width:500px;
+    margin:20px auto;
+}
+
+.box{
+    aspect-ratio:1.6/1;
+    background:white;
+    border:3px solid #333;
+    border-radius:12px;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    font-size:clamp(2rem,8vw,4rem);
+    font-weight:bold;
+
+    transition:all 0.2s ease;
+}
+
+.active{
+    background:#ff0000;
+    color:white;
+    box-shadow:
+        0 0 10px #ff0000,
+        0 0 20px #ff0000,
+        0 0 40px #ff0000;
+}
+
+button{
+    font-size:24px;
+    padding:12px 40px;
+    border:none;
+    border-radius:10px;
+    background:#0078d7;
+    color:white;
+    cursor:pointer;
+}
+
+button:disabled{
+    background:#999;
+}
+
+#status{
+    margin-top:20px;
+    font-size:24px;
+    font-weight:bold;
+}
+
+#timer{
+    margin-top:10px;
+    font-size:20px;
+    color:#555;
+}
+
+#winner{
+    margin-top:20px;
+    font-size:36px;
+    font-weight:bold;
+    color:red;
+}
+</style>
+</head>
+
+<body>
+
+<h1>ランダム点灯</h1>
+
+<div class="container">
+    <div class="box">1</div>
+    <div class="box">2</div>
+    <div class="box">3</div>
+    <div class="box">4</div>
+    <div class="box">5</div>
+    <div class="box">6</div>
+</div>
+
+<button id="startBtn">開始</button>
+
+<div id="status">待機中</div>
+<div id="timer">残り時間：60秒</div>
+<div id="winner"></div>
+
+<script>
+
+const boxes = document.querySelectorAll(".box");
+const startBtn = document.getElementById("startBtn");
+const statusText = document.getElementById("status");
+const timerText = document.getElementById("timer");
+const winnerText = document.getElementById("winner");
+
+let currentNumber = "";
+let running = false;
+
+function randomLight() {
+
+    boxes.forEach(box => {
+        box.classList.remove("active");
+    });
+
+    const index = Math.floor(Math.random() * boxes.length);
+
+    currentNumber = boxes[index].textContent;
+
+    boxes[index].classList.add("active");
+
+    setTimeout(() => {
+        if (running) {
+            boxes[index].classList.remove("active");
+        }
+    }, 300);
+}
+
+startBtn.addEventListener("click", () => {
+
+    if (running) return;
+
+    running = true;
+
+    startBtn.disabled = true;
+    winnerText.textContent = "";
+    statusText.textContent = "実行中";
+
+    let remaining = 60;
+
+    timerText.textContent = "残り時間：" + remaining + "秒";
+
+    randomLight();
+
+    const lightTimer = setInterval(() => {
+        randomLight();
+    }, 2400);
+
+    const countTimer = setInterval(() => {
+
+        remaining--;
+
+        timerText.textContent =
+            "残り時間：" + remaining + "秒";
+
+    }, 1000);
+
+    setTimeout(() => {
+
+        running = false;
+
+        clearInterval(lightTimer);
+        clearInterval(countTimer);
+
+        statusText.textContent = "終了";
+
+        boxes.forEach(box => {
+            box.classList.remove("active");
+
+            if (box.textContent === currentNumber) {
+                box.classList.add("active");
+            }
+        });
+
+        winnerText.textContent =
+            "最終番号：" + currentNumber;
+
+        startBtn.disabled = false;
+
+    }, 60000);
+
+});
+
+</script>
+
+</body>
+</html>

@@ -19,9 +19,12 @@ body {
     text-align: center;
 }
 
-h1 {
-    font-size: 26px;
-    margin-bottom: 15px;
+/* 残り時間 */
+#timer {
+    margin: 10px auto 20px;
+    font-size: 32px;
+    font-weight: bold;
+    color: #222;
 }
 
 /* 6つの長方形 */
@@ -58,3 +61,318 @@ h1 {
 }
 
 /* 開始ボタン */
+button {
+    font-size: 24px;
+    padding: 12px 50px;
+    border: none;
+    border-radius: 10px;
+    background: #0078d7;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:disabled {
+    background: #999;
+    cursor: default;
+}
+
+/* 点灯間隔設定 */
+.settings {
+    max-width: 500px;
+    margin: 20px auto;
+    padding: 15px;
+    background: white;
+    border-radius: 12px;
+}
+
+.settings label {
+    display: block;
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: #0078d7;
+}
+
+#intervalValue {
+    font-size: 26px;
+    font-weight: bold;
+    color: #0078d7;
+    margin-bottom: 10px;
+}
+
+/* 状態表示 */
+#status {
+    margin-top: 20px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* 3秒カウントダウン */
+#countdownOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+#countdownNumber {
+    font-size: clamp(100px, 35vw, 200px);
+    font-weight: bold;
+    color: #ff3333;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 画面上部に残り時間 -->
+<div id="timer">残り時間：60秒</div>
+
+<!-- 6つの長方形 -->
+<div class="container">
+    <div class="box">1</div>
+    <div class="box">2</div>
+    <div class="box">3</div>
+    <div class="box">4</div>
+    <div class="box">5</div>
+    <div class="box">6</div>
+</div>
+
+<!-- 開始ボタン -->
+<button id="startBtn">開始</button>
+
+<!-- 点灯間隔設定 -->
+<div class="settings">
+
+    <label for="intervalSlider">
+        点灯間隔
+    </label>
+
+    <div id="intervalValue">2.4秒</div>
+
+    <input
+        type="range"
+        id="intervalSlider"
+        min="0.5"
+        max="5"
+        step="0.1"
+        value="2.4"
+    >
+
+    <div>0.5秒 ～ 5.0秒</div>
+
+</div>
+
+<!-- 状態表示 -->
+<div id="status">待機中</div>
+
+<!-- カウントダウン -->
+<div id="countdownOverlay">
+    <div id="countdownNumber">3</div>
+</div>
+
+<script>
+
+// 要素取得
+const boxes = document.querySelectorAll(".box");
+
+const startBtn =
+    document.getElementById("startBtn");
+
+const statusText =
+    document.getElementById("status");
+
+const timerText =
+    document.getElementById("timer");
+
+const intervalSlider =
+    document.getElementById("intervalSlider");
+
+const intervalValue =
+    document.getElementById("intervalValue");
+
+const countdownOverlay =
+    document.getElementById("countdownOverlay");
+
+const countdownNumber =
+    document.getElementById("countdownNumber");
+
+// 設定
+const LIGHT_DURATION = 300;
+const GAME_DURATION = 60000;
+
+let running = false;
+
+let lightTimer = null;
+let countTimer = null;
+let stopTimer = null;
+let offTimer = null;
+
+// スライダー操作
+intervalSlider.addEventListener("input", () => {
+
+    intervalValue.textContent =
+        Number(intervalSlider.value).toFixed(1) + "秒";
+
+});
+
+// すべて消灯
+function clearLights() {
+
+    boxes.forEach(box => {
+        box.classList.remove("active");
+    });
+
+}
+
+// ランダム点灯
+function randomLight() {
+
+    clearTimeout(offTimer);
+
+    clearLights();
+
+    const index =
+        Math.floor(Math.random() * boxes.length);
+
+    boxes[index].classList.add("active");
+
+    // 0.3秒後に消灯
+    offTimer = setTimeout(() => {
+
+        boxes[index].classList.remove("active");
+
+    }, LIGHT_DURATION);
+
+}
+
+// 点灯終了
+function stopGame() {
+
+    running = false;
+
+    clearInterval(lightTimer);
+    clearInterval(countTimer);
+    clearTimeout(stopTimer);
+    clearTimeout(offTimer);
+
+    // すべて消灯
+    clearLights();
+
+    statusText.textContent = "終了";
+
+    timerText.textContent = "残り時間：0秒";
+
+    startBtn.disabled = false;
+
+    intervalSlider.disabled = false;
+
+}
+
+// 点灯開始
+function startGame() {
+
+    running = true;
+
+    statusText.textContent = "実行中";
+
+    intervalSlider.disabled = true;
+
+    const interval =
+        Number(intervalSlider.value) * 1000;
+
+    const startTime = Date.now();
+
+    timerText.textContent = "残り時間：60秒";
+
+    // 最初の点灯
+    randomLight();
+
+    // 設定した間隔で点灯
+    lightTimer = setInterval(() => {
+
+        randomLight();
+
+    }, interval);
+
+    // 残り時間表示
+    countTimer = setInterval(() => {
+
+        const elapsed = Date.now() - startTime;
+
+        const remaining =
+            Math.max(
+                0,
+                Math.ceil(
+                    (GAME_DURATION - elapsed) / 1000
+                )
+            );
+
+        timerText.textContent =
+            "残り時間：" + remaining + "秒";
+
+    }, 200);
+
+    // 60秒後に自動停止
+    stopTimer = setTimeout(() => {
+
+        stopGame();
+
+    }, GAME_DURATION);
+
+}
+
+// 開始ボタン
+startBtn.addEventListener("click", () => {
+
+    if (startBtn.disabled) return;
+
+    startBtn.disabled = true;
+
+    clearLights();
+
+    statusText.textContent = "開始準備中";
+
+    timerText.textContent = "残り時間：60秒";
+
+    // 3秒カウントダウン
+    let count = 3;
+
+    countdownOverlay.style.display = "flex";
+
+    countdownNumber.textContent = count;
+
+    const countdownTimer = setInterval(() => {
+
+        count--;
+
+        if (count > 0) {
+
+            countdownNumber.textContent = count;
+
+        } else {
+
+            clearInterval(countdownTimer);
+
+            countdownOverlay.style.display = "none";
+
+            startGame();
+
+        }
+
+    }, 1000);
+
+});
+
+</script>
+
+</body>
+</html>
